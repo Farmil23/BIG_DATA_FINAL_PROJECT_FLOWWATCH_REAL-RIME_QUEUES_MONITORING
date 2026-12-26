@@ -1,0 +1,6 @@
+level,label,wait_limit_min
+1,Resusitasi,1
+2,Gawat,10
+3,Mendesak,30
+4,Kurang mendesak,60
+5,Tidak mendesak,120
