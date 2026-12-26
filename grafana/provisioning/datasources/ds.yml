@@ -1,0 +1,9 @@
+apiVersion: 1
+datasources:
+  - name: ED
+    uid: edpg
+    type: postgres
+    url: postgres:5432
+    user: grafana_ro
+    secureJsonData: {password: ro_demo_only}
+    jsonData: {database: ed, sslmode: disable}

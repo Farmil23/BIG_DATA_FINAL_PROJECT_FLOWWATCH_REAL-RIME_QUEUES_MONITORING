@@ -1,0 +1,340 @@
+{
+ "uid": "edflow",
+ "title": "ED FlowWatch (DATA SINTETIS)",
+ "refresh": "5s",
+ "time": {
+  "from": "now-15m",
+  "to": "now"
+ },
+ "schemaVersion": 39,
+ "panels": [
+  {
+   "id": 1,
+   "title": "Pasien menunggu",
+   "type": "stat",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT count(*) FROM waiting"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "values": false,
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 2,
+   "title": "Melewati ambang tunggu (asumsi demo)",
+   "type": "stat",
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT count(*) FROM waiting WHERE wait_min>wait_limit_min"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "values": false,
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 3,
+   "title": "Median tunggu, 5 mnt terakhir (mnt simulasi)",
+   "type": "stat",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT round(percentile_cont(0.5) WITHIN GROUP (ORDER BY w)::numeric,1) FROM (SELECT extract(epoch FROM service_start-arrival) w FROM visits WHERE service_start>now()-interval '5 minutes' AND arrival IS NOT NULL) t"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "values": false,
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 4,
+   "title": "P90 tunggu, 5 mnt terakhir (mnt simulasi)",
+   "type": "stat",
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT round(percentile_cont(0.9) WITHIN GROUP (ORDER BY w)::numeric,1) FROM (SELECT extract(epoch FROM service_start-arrival) w FROM visits WHERE service_start>now()-interval '5 minutes' AND arrival IS NOT NULL) t"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "values": false,
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 5,
+   "title": "Kedatangan per 1 menit nyata",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "time_series",
+     "rawQuery": true,
+     "rawSql": "SELECT window_start AS \"time\", arrivals FROM arrivals_window WHERE $__timeFilter(window_start) ORDER BY 1"
+    }
+   ],
+   "options": {}
+  },
+  {
+   "id": 6,
+   "title": "Antrean prioritas",
+   "type": "table",
+   "gridPos": {
+    "x": 12,
+    "y": 5,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT visit_id, coalesce(label,'Belum triase') AS triase, round(wait_min) AS tunggu FROM waiting ORDER BY triage_level NULLS FIRST, wait_min DESC LIMIT 15"
+    }
+   ],
+   "options": {}
+  },
+  {
+   "id": 7,
+   "title": "Event unik tersimpan",
+   "type": "stat",
+   "gridPos": {
+    "x": 0,
+    "y": 13,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT count(*) FROM events"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "values": false,
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 8,
+   "title": "Duplikat dibuang",
+   "type": "stat",
+   "gridPos": {
+    "x": 6,
+    "y": 13,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT greatest(coalesce(sum(valid),0)-(SELECT count(*) FROM events),0) FROM ingest_log"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "values": false,
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 9,
+   "title": "Data dikarantina",
+   "type": "stat",
+   "gridPos": {
+    "x": 12,
+    "y": 13,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT count(*) FROM quarantine"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "values": false,
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 10,
+   "title": "Latensi P95 kirim-ke-simpan (detik)",
+   "type": "stat",
+   "gridPos": {
+    "x": 18,
+    "y": 13,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT round(percentile_cont(0.95) WITHIN GROUP (ORDER BY extract(epoch FROM stored_at-sent_at))::numeric,1) FROM events WHERE stored_at>now()-interval '5 minutes'"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "values": false,
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 11,
+   "title": "Masalah yang sengaja disisipkan",
+   "type": "table",
+   "gridPos": {
+    "x": 0,
+    "y": 18,
+    "w": 24,
+    "h": 6
+   },
+   "datasource": {
+    "type": "postgres",
+    "uid": "edpg"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT kind, count(*) FROM injected GROUP BY kind ORDER BY kind"
+    }
+   ],
+   "options": {}
+  }
+ ]
+}
